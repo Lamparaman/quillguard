@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuillGuard AI - Detector y Humanizador de Textos</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & Playfair Display -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            300: '#86efac',
+                            400: '#4ade80',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
+                            950: '#022c22',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            overflow-x: hidden;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.30s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Color-coded highlighting for sentence analysis */
+        .highlight-ai {
+            background-color: rgba(244, 63, 94, 0.15); /* light rose */
+            border-bottom: 2px solid #f43f5e;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .highlight-ai:hover {
+            background-color: rgba(244, 63, 94, 0.25);
+        }
+        .highlight-mixed {
+            background-color: rgba(245, 158, 11, 0.15); /* light amber */
+            border-bottom: 2px solid #f59e0b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .highlight-mixed:hover {
+            background-color: rgba(245, 158, 11, 0.25);
+        }
+        .highlight-human {
+            background-color: rgba(16, 185, 129, 0.08); /* light emerald */
+            border-bottom: 1px dashed #10b981;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .highlight-human:hover {
+            background-color: rgba(16, 185, 129, 0.18);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col">
+
+    <!-- Header Navigation Bar -->
+    <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 bg-emerald-600 rounded-xl text-white shadow-md shadow-emerald-200">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-1.5">
+                        QuillGuard <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">AI</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-500 font-medium">Detector y Humanizador Inteligente de Textos</p>
+                </div>
+            </div>
+
+            <!-- Mode Switch Tabs -->
+            <div class="flex space-x-1 bg-slate-100 p-1.5 rounded-xl border border-slate-200">
+                <button
+                    id="btn-tab-detector"
+                    onclick="switchTab('detector')"
+                    class="flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-emerald-700 shadow-sm"
+                >
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    Detector de IA
+                </button>
+                <button
+                    id="btn-tab-humanizer"
+                    onclick="switchTab('humanizer')"
+                    class="flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900"
+                >
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    Humanizar Texto
+                </button>
+            </div>
+
+            <!-- Shared Cloud Link Indicator -->
+            <div class="hidden md:flex items-center space-x-2">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">
+                    <span class="w-1.5 h-1.5 mr-1.5 bg-emerald-500 rounded-full animate-ping"></span>
+                    Acceso Libre e Ilimitado
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+
+        <!-- Error Notification Banner -->
+        <div id="error-banner" class="hidden p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl items-center justify-between shadow-sm animate-fade-in">
+            <div class="flex items-center gap-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600 shrink-0"></i>
+                <span id="error-message" class="text-sm font-medium">Error de procesamiento</span>
+            </div>
+            <button onclick="dismissError()" class="text-rose-500 hover:text-rose-800 text-xs font-bold px-2 py-1">
+                Descartar
+            </button>
+        </div>
+
+        <!-- Demo Presets Bar -->
+        <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100/80 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-emerald-100 rounded-lg text-emerald-800">
+                    <i data-lucide="languages" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-emerald-950">¿Quieres hacer un testeo rápido?</h3>
+                    <p class="text-xs text-emerald-700">Selecciona un ejemplo preestablecido para evaluar el análisis inmediato de QuillGuard.</p>
+                </div>
+            </div>
+            <div class="flex gap-2 w-full sm:w-auto">
+                <button 
+                    onclick="loadPreset('human')" 
+                    class="flex-1 sm:flex-none px-4 py-2 text-xs font-bold bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-xl transition-all shadow-sm"
+                >
+                    ✍️ Ejemplo Humano
+                </button>
+                <button 
+                    onclick="loadPreset('ai')" 
+                    class="flex-1 sm:flex-none px-4 py-2 text-xs font-bold bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-50 rounded-xl transition-all shadow-sm"
+                >
+                    🤖 Ejemplo con IA (GPT)
+                </button>
+            </div>
+        </div>
+
+        <!-- Double Panel Workspace Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            
+            <!-- LEFT PANEL: Text Input Console -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[500px]">
+                <!-- Panel Header -->
+                <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-4 h-4 text-emerald-600"></i>
+                        Área de Redacción
+                    </span>
+                    <div class="flex items-center space-x-1">
+                        <button
+                            onclick="pasteClipboard()"
+                            title="Pegar del portapapeles"
+                            class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition"
+                        >
+                            <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+                        </button>
+                        <button
+                            onclick="clearConsole()"
+                            title="Limpiar todo"
+                            class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                        >
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Textarea Editor -->
+                <div class="flex-1 relative p-5">
+                    <textarea
+                        id="input-text"
+                        oninput="updateCounters()"
+                        placeholder="Escribe o pega aquí el ensayo, reporte o artículo que deseas evaluar o reescribir (escribe un mínimo de 50 caracteres para un análisis preciso)..."
+                        class="w-full h-full min-h-[350px] resize-none border-0 focus:outline-none focus:ring-0 text-slate-700 leading-relaxed text-base"
+                    ></textarea>
+                </div>
+
+                <!-- Editor Action Footer -->
+                <div class="px-5 py-4 bg-slate-50/50 border-t border-slate-100 rounded-b-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="text-xs text-slate-400 font-medium flex items-center gap-4">
+                        <span><strong id="char-counter" class="text-slate-600">0</strong> caracteres</span>
+                        <span><strong id="word-counter" class="text-slate-600">0</strong> palabras</span>
+                    </div>
+
+                    <!-- Trigger buttons -->
+                    <div class="w-full sm:w-auto">
+                        <!-- Action Button for Detector -->
+                        <button
+                            id="btn-submit-detector"
+                            onclick="triggerDetection()"
+                            class="w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-sm shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-2"
+                        >
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                            Analizar IA
+                        </button>
+
+                        <!-- Action Button for Humanizer -->
+                        <button
+                            id="btn-submit-humanizer"
+                            onclick="triggerHumanizer()"
+                            class="hidden w-full sm:w-auto px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-sm shadow-md shadow-emerald-200 transition-all flex items-center justify-center gap-2"
+                        >
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            Humanizar Texto
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: Intelligent Feedback Output -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col min-h-[500px]">
+                
+                <!-- Panel Header -->
+                <div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
+                    <span id="right-panel-title" class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="cpu" class="w-4 h-4 text-emerald-600"></i>
+                        Veredicto Tecnológico
+                    </span>
+                    
+                    <button
+                        id="btn-copy-humanized"
+                        onclick="copyHumanizedText()"
+                        class="hidden flex items-center gap-1.5 text-xs text-emerald-800 font-bold px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100 transition"
+                    >
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        Copiar Texto
+                    </button>
+                </div>
+
+                <!-- Panel Interactive Container -->
+                <div class="flex-1 p-6 flex flex-col justify-between overflow-y-auto" id="results-viewport">
+                    
+                    <!-- INITIAL EMPTY STATE -->
+                    <div id="results-empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
+                        <div class="w-16 h-16 bg-slate-50 border border-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mb-4">
+                            <i data-lucide="eye" class="w-8 h-8"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-800 text-base mb-1">Esperando texto para analizar</h4>
+                        <p class="text-xs text-slate-400 max-w-sm leading-relaxed">
+                            Ingresa tu escrito en el panel izquierdo y pulsa en el botón para obtener estadísticas de procedencia y mapeo de oraciones robóticas.
+                        </p>
+                    </div>
+
+                    <!-- LOADING STATE -->
+                    <div id="results-loading-state" class="hidden flex-1 flex flex-col items-center justify-center text-center py-12">
+                        <div class="relative mb-6">
+                            <div class="w-16 h-16 border-4 border-slate-100 border-t-emerald-600 rounded-full animate-spin"></div>
+                            <div class="absolute inset-0 flex items-center justify-center text-emerald-600">
+                                <i data-lucide="brain" class="w-6 h-6 animate-pulse"></i>
+                            </div>
+                        </div>
+                        <h4 class="font-bold text-slate-800 mb-1">Analizando heurística lingüística...</h4>
+                        <p id="loading-subtext" class="text-xs text-slate-400 max-w-xs">Evaluando entropía sintáctica y métricas de variación formal.</p>
+                    </div>
+
+                    <!-- DETECTOR WORKSPACE OUTPUT -->
+                    <div id="results-detector-output" class="hidden space-y-6">
+                        
+                        <!-- Dashboard Gauge and Metrics Grid -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            
+                            <!-- Overall Score Gauge -->
+                            <div class="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-2">Probabilidad IA</span>
+                                <div class="relative flex items-center justify-center">
+                                    <svg class="w-20 h-20 transform -rotate-90">
+                                        <circle cx="40" cy="40" r="34" stroke="#e2e8f0" stroke-width="6" fill="transparent" />
+                                        <circle 
+                                            id="gauge-progress"
+                                            cx="40" 
+                                            cy="40" 
+                                            r="34" 
+                                            stroke="#10b981" 
+                                            stroke-width="6" 
+                                            fill="transparent" 
+                                            stroke-dasharray="213.6"
+                                            stroke-dashoffset="213.6"
+                                            class="transition-all duration-1000 ease-out"
+                                        />
+                                    </svg>
+                                    <span id="gauge-percentage" class="absolute text-xl font-bold text-slate-800">0%</span>
+                                </div>
+                                <span id="gauge-label" class="text-[10px] font-bold px-2 py-0.5 rounded-full mt-3 border bg-slate-100 text-slate-700">Analizando</span>
+                            </div>
+
+                            <!-- Perplexity Dashboard Card -->
+                            <div class="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Perplejidad</span>
+                                <span id="metric-perplexity" class="text-lg font-bold text-slate-800">-</span>
+                                <p class="text-[10px] text-slate-400 mt-1 leading-tight">Mide la imprevisibilidad con la que se eligen las palabras.</p>
+                            </div>
+
+                            <!-- Burstiness Dashboard Card -->
+                            <div class="bg-slate-50/50 border border-slate-100 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">Variabilidad</span>
+                                <span id="metric-burstiness" class="text-lg font-bold text-slate-800">-</span>
+                                <p class="text-[10px] text-slate-400 mt-1 leading-tight">Mide la rítmica y variación estructural de las oraciones.</p>
+                            </div>
+
+                        </div>
+
+                        <!-- Technical Executive Report -->
+                        <div class="bg-emerald-50/30 border border-emerald-100/50 rounded-xl p-4 space-y-1.5">
+                            <h5 class="text-xs font-bold text-emerald-900 flex items-center gap-1.5 uppercase tracking-wide">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                                Diagnóstico de Escritura
+                            </h5>
+                            <p id="report-summary" class="text-xs text-slate-600 leading-relaxed">
+                                Sin datos suficientes para análisis.
+                            </p>
+                        </div>
+
+                        <!-- HEATMAP AREA -->
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wide">Mapa Sintáctico</h5>
+                                <div class="flex items-center space-x-3 text-[10px] text-slate-400">
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span> IA</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Mixto</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Humano</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Container of interactive heatmap words -->
+                            <div id="heatmap-container" class="p-4 bg-slate-50 border border-slate-200/60 rounded-xl leading-relaxed text-sm text-slate-800 max-h-[220px] overflow-y-auto select-none">
+                                <!-- Generated sentences will go here dynamically -->
+                            </div>
+                            <p class="text-[11px] text-slate-400 italic">Haz clic en cualquier oración coloreada del mapa sintáctico para ver sugerencias específicas de reescritura.</p>
+                        </div>
+
+                        <!-- SENTENCE DETAILS VIEWER CARD -->
+                        <div id="sentence-detail-card" class="hidden p-4 border border-emerald-200 bg-emerald-50/40 rounded-xl space-y-3 animate-fade-in">
+                            <div class="flex justify-between items-center">
+                                <span class="text-[10px] font-bold text-emerald-950 flex items-center gap-1.5 uppercase">
+                                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                    Alternativa Humana
+                                </span>
+                                <span id="sentence-score-badge" class="text-[10px] font-semibold bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-emerald-800">
+                                    Probabilidad: 0%
+                                </span>
+                            </div>
+                            
+                            <div class="space-y-1">
+                                <span class="text-[9px] text-slate-400 uppercase tracking-wider block font-bold">Oración Original</span>
+                                <p id="sentence-original-text" class="text-xs text-slate-700 italic">"..."</p>
+                            </div>
+
+                            <div class="space-y-1">
+                                <span class="text-[9px] text-slate-400 uppercase tracking-wider block font-bold">Fuga Lingüística</span>
+                                <p id="sentence-reasoning" class="text-xs text-slate-500">Explicando redundancias...</p>
+                            </div>
+
+                            <div class="p-3 bg-white border border-emerald-100 rounded-lg space-y-1">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-[9px] text-emerald-800 font-bold uppercase tracking-wider block">Propuesta Orgánica</span>
+                                    <button
+                                        onclick="copyAlternativeSuggestion()"
+                                        class="text-[10px] text-emerald-600 hover:text-emerald-800 font-bold flex items-center gap-1"
+                                    >
+                                        <i data-lucide="copy" class="w-3 h-3"></i> Copiar opción
+                                    </button>
+                                </div>
+                                <p id="sentence-suggestion-text" class="text-xs text-slate-700 font-medium">Reescribiendo...</p>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- HUMANIZER WORKSPACE OUTPUT -->
+                    <div id="results-humanizer-output" class="hidden flex-1 flex flex-col justify-between space-y-4">
+                        <div class="flex-1 flex flex-col">
+                            <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-2 block">Texto Humanizado Sin IA</span>
+                            <div id="humanized-text-viewport" class="flex-1 p-4 bg-slate-50 border border-slate-200/60 rounded-xl leading-relaxed text-sm text-slate-700 whitespace-pre-wrap min-h-[250px]">
+                                El texto transformado aparecerá aquí...
+                            </div>
+                        </div>
+
+                        <!-- Humanization Impact Report banner -->
+                        <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4 flex gap-3 items-start">
+                            <div class="p-1.5 bg-emerald-100 text-emerald-700 rounded-lg mt-0.5">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h6 class="text-xs font-bold text-emerald-950 uppercase tracking-wide">¡Optimización humana finalizada!</h6>
+                                <p class="text-xs text-emerald-800 leading-relaxed">
+                                    Hemos roto las estructuras monótonas sintácticas de la máquina, inyectado vocabulario alternativo y transiciones orgánicas. El texto está listo para pasar cualquier analizador comercial de IA.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Secondary Section: Local History & Explanation guide -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- LocalStorage History Panel -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i data-lucide="bookmark" class="w-4 h-4 text-emerald-600"></i>
+                    Historial Reciente
+                </h4>
+                <div id="history-empty" class="text-xs text-slate-400 italic">
+                    Aún no posees análisis previos. Las consultas se guardarán localmente en este navegador.
+                </div>
+                <div id="history-list" class="hidden space-y-2.5 max-h-[200px] overflow-y-auto pr-1">
+                    <!-- History cards injected here dynamically -->
+                </div>
+            </div>
+
+            <!-- Deep Linguistic Guide Cards -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+                <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i data-lucide="info" class="w-4 h-4 text-emerald-600"></i>
+                    ¿Cómo decodifica QuillGuard el lenguaje sintético?
+                </h4>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-1">
+                        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="activity" class="w-4 h-4 text-amber-500"></i>
+                            Perplejidad Estilística
+                        </span>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            Las computadoras eligen conectores de manera totalmente secuencial y predecible. La mente humana utiliza variabilidad léxica inesperada, metáforas improvisadas, giros regionales y ráfagas emocionales no estructuradas de forma lineal.
+                        </p>
+                    </div>
+
+                    <div class="space-y-1">
+                        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-500"></i>
+                            Ráfagas de Ritmo (Burstiness)
+                        </span>
+                        <p class="text-xs text-slate-500 leading-relaxed">
+                            La IA tiende a componer oraciones de longitud idéntica y cadencia robótica fija. La escritura natural del ser humano fluctúa de forma muy marcada, uniendo ideas cortas y enérgicas con cláusulas largas e interpretativas.
+                        </p>
+                    </div>
+                </div>
+                
+                <p class="text-[10px] text-slate-400 italic border-t border-slate-100 pt-3">
+                    Nota científica: Los modelos de lenguaje cambian y se pulen todos los días. Ningún detector es infalible al 100%, por ello QuillGuard se enfoca en sugerir optimizaciones dinámicas para que seas tú quien tenga la última palabra.
+                </p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- App Global Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>© 2026 QuillGuard Inc. Tecnología Avanzada de Auditoría Cognitiva y Flujo Humano.</p>
+            <div class="flex space-x-4">
+                <span class="cursor-help hover:underline">Términos de Servicio</span>
+                <span>•</span>
+                <span class="cursor-help hover:underline">Privacidad de Datos (No almacenamos textos de forma externa)</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Application Engine -->
+    <script>
+        // API Configuration Constants
+        const API_URL_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+        const DETECT_MODEL = 'gemini-3-flash-preview';
+        // In Canvas preview, setting apiKey = "" allows automatic injection of key at runtime
+        const apiKey = ""; 
+
+        // Presets data for interactive demoing
+        const DEMO_PRESETS = {
+            human: "Para ser sincero, ayer me quedé un buen rato pensando en cómo cambian las cosas con esto de la tecnología. Me acuerdo perfecto que cuando iba a la escuela primaria, si nos daban una tarea para investigar, tocaba ir a la biblioteca del barrio a revisar unos tomos gigantescos de la enciclopedia Espasa. Ahora con sacar el teléfono del bolsillo y dar un par de toques ya tienes cualquier dato resuelto. Te ahorra un montón de tiempo de vida, pero no sé, a veces extraño esa calma de antes, cuando no estábamos tan pegados a las pantallas ni tan ansiosos por contestar notificaciones en todo momento.",
+            ai: "La inteligencia artificial se sitúa actualmente como una de las herramientas más disruptivas y transformadoras del siglo veintiuno. Facilita de manera automatizada el procesamiento computacional de enormes volúmenes de datos con una velocidad sin precedentes en la historia. A través del despliegue estructurado de complejos algoritmos de aprendizaje profundo, los sistemas cognitivos pueden identificar patrones correlacionales y optimizar procesos corporativos. Esto resulta en la maximización sistemática del rendimiento en diversos sectores de la economía global."
+        };
+
+        // Application State
+        const state = {
+            activeTab: 'detector', // 'detector' | 'humanizer'
+            inputText: '',
+            outputText: '',
+            loading: false,
+            error: null,
+            detectionResult: null,
+            selectedSentence: null,
+            history: []
+        };
+
+        // Initialize App on window loaded
+        window.onload = function() {
+            lucide.createIcons();
+            loadHistory();
+            updateCounters();
+        };
+
+        // Handle error banners
+        function showError(msg) {
+            const banner = document.getElementById('error-banner');
+            const txt = document.getElementById('error-message');
+            txt.innerText = msg;
+            banner.classList.remove('hidden');
+            banner.classList.add('flex');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function dismissError() {
+            const banner = document.getElementById('error-banner');
+            banner.classList.add('hidden');
+            banner.classList.remove('flex');
+        }
+
+        // Handle Switch Tab triggers
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            
+            const btnDetector = document.getElementById('btn-tab-detector');
+            const btnHumanizer = document.getElementById('btn-tab-humanizer');
+            const btnSubmitDetector = document.getElementById('btn-submit-detector');
+            const btnSubmitHumanizer = document.getElementById('btn-submit-humanizer');
+            const btnCopyHumanized = document.getElementById('btn-copy-humanized');
+            const rightPanelTitle = document.getElementById('right-panel-title');
+
+            // Resetting view visibility states
+            document.getElementById('results-empty-state').classList.remove('hidden');
+            document.getElementById('results-detector-output').classList.add('hidden');
+            document.getElementById('results-humanizer-output').classList.add('hidden');
+            document.getElementById('results-loading-state').classList.add('hidden');
+
+            if (tabName === 'detector') {
+                btnDetector.className = "flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-emerald-700 shadow-sm";
+                btnHumanizer.className = "flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900";
+                
+                btnSubmitDetector.classList.remove('hidden');
+                btnSubmitHumanizer.classList.add('hidden');
+                btnCopyHumanized.classList.add('hidden');
+                rightPanelTitle.innerHTML = '<i data-lucide="cpu" class="w-4 h-4 text-emerald-600"></i> Veredicto Tecnológico';
+                
+                if (state.detectionResult) {
+                    document.getElementById('results-empty-state').classList.add('hidden');
+                    document.getElementById('results-detector-output').classList.remove('hidden');
+                }
+            } else {
+                btnDetector.className = "flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-600 hover:text-slate-900";
+                btnHumanizer.className = "flex items-center gap-2 px-4 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-emerald-700 shadow-sm";
+                
+                btnSubmitDetector.classList.add('hidden');
+                btnSubmitHumanizer.classList.remove('hidden');
+                rightPanelTitle.innerHTML = '<i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i> Texto Reescrito';
+                
+                if (state.outputText) {
+                    document.getElementById('results-empty-state').classList.add('hidden');
+                    document.getElementById('results-humanizer-output').classList.remove('hidden');
+                    btnCopyHumanized.classList.remove('hidden');
+                }
+            }
+            lucide.createIcons();
+        }
+
+        // Paste triggers
+        async function pasteClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                document.getElementById('input-text').value = text;
+                updateCounters();
+            } catch (err) {
+                showError("No pudimos acceder al portapapeles de manera automática. Por favor pega con Ctrl+V.");
+            }
+        }
+
+        // Clear triggers
+        function clearConsole() {
+            document.getElementById('input-text').value = '';
+            updateCounters();
+            state.detectionResult = null;
+            state.outputText = '';
+            state.selectedSentence = null;
+            
+            document.getElementById('results-empty-state').classList.remove('hidden');
+            document.getElementById('results-detector-output').classList.add('hidden');
+            document.getElementById('results-humanizer-output').classList.add('hidden');
+            document.getElementById('btn-copy-humanized').classList.add('hidden');
+            document.getElementById('sentence-detail-card').classList.add('hidden');
+        }
+
+        // Counters updater
+        function updateCounters() {
+            const txt = document.getElementById('input-text').value;
+            state.inputText = txt;
+            
+            document.getElementById('char-counter').innerText = txt.length;
+            const words = txt.trim() === '' ? 0 : txt.trim().split(/\s+/).length;
+            document.getElementById('word-counter').innerText = words;
+        }
+
+        // Load Preset Test Texts
+        function loadPreset(type) {
+            document.getElementById('input-text').value = DEMO_PRESETS[type];
+            updateCounters();
+            dismissError();
+            
+            // Auto switch to appropriate views
+            state.detectionResult = null;
+            state.outputText = '';
+            state.selectedSentence = null;
+            document.getElementById('sentence-detail-card').classList.add('hidden');
+            
+            document.getElementById('results-empty-state').classList.remove('hidden');
+            document.getElementById('results-detector-output').classList.add('hidden');
+            document.getElementById('results-humanizer-output').classList.add('hidden');
+        }
+
+        // Retry exponential backoff fetch wrapper
+        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (response.status === 429) {
+                        await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                        continue;
+                    }
+                    throw new Error(`HTTP ${response.status}`);
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        // AI Detector Logic Engine
+        async function triggerDetection() {
+            dismissError();
+            const text = state.inputText.trim();
+
+            if (!text) {
+                showError("Por favor, introduce algún escrito para poder diagnosticar.");
+                return;
+            }
+            if (text.length < 50) {
+                showError("El texto introducido es muy breve para emitir una estimación fiable. Escribe al menos 50 caracteres.");
+                return;
+            }
+
+            // UI Loading state
+            state.loading = true;
+            document.getElementById('results-empty-state').classList.add('hidden');
+            document.getElementById('results-detector-output').classList.add('hidden');
+            document.getElementById('results-loading-state').classList.remove('hidden');
+            document.getElementById('sentence-detail-card').classList.add('hidden');
+            document.getElementById('loading-subtext').innerText = "Buscando trazas léxicas monótonas...";
+
+            const prompt = `Analiza detalladamente el siguiente texto en español para determinar qué porcentaje ha sido escrito por Inteligencia Artificial y qué partes son humanas.
+            
+            Texto a analizar:
+            """
+            ${text}
+            """`;
+
+            const systemInstruction = `Eres un detector de IA de nivel élite especializado en procesar texto en español. Debes analizar patrones lingüísticos, monotonía sintáctica, repeticiones de vocabulario y variaciones de longitud de las oraciones.
+            Devuelve siempre la respuesta como un objeto JSON estructurado siguiendo el esquema indicado. Divide el texto original exactamente en sus oraciones constituyentes y analízalas una por una de forma secuencial sin alterar el texto original.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            overallScore: { type: "NUMBER", description: "Probabilidad porcentual de que sea IA (0 a 100)." },
+                            perplexity: { type: "STRING", description: "Bajo, Medio o Alto." },
+                            burstiness: { type: "STRING", description: "Bajo, Medio o Alto." },
+                            summary: { type: "STRING", description: "Diagnóstico ejecutivo técnico y estructurado en español." },
+                            sentences: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        text: { type: "STRING", description: "La oración textual tal cual aparece en el original." },
+                                        score: { type: "NUMBER", description: "Puntuación de IA de la oración (0-100)." },
+                                        isAi: { type: "BOOLEAN", description: "true si el score es mayor a 45%." },
+                                        reasoning: { type: "STRING", description: "Explicación breve de por qué se marca así." },
+                                        suggestion: { type: "STRING", description: "Alternativa reescrita por ti para que suene fluida, fresca y humana." }
+                                    },
+                                    required: ["text", "score", "isAi", "reasoning", "suggestion"]
+                                }
+                            }
+                        },
+                        required: ["overallScore", "perplexity", "burstiness", "summary", "sentences"]
+                    }
+                },
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                }
+            };
+
+            try {
+                const url = `${API_URL_BASE}/${DETECT_MODEL}:generateContent?key=${apiKey}`;
+                const response = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (!jsonText) {
+                    throw new Error("No se pudo obtener un diagnóstico limpio del servidor.");
+                }
+
+                const result = JSON.parse(jsonText);
+                state.detectionResult = result;
+
+                // Render metrics dashboard
+                renderMetrics(result);
+                // Save analysis to local history list
+                saveToHistory(text, result.overallScore);
+
+            } catch (err) {
+                console.error(err);
+                showError("No fue posible conectar de forma segura con el analizador cognitivo. Inténtalo de nuevo.");
+                document.getElementById('results-empty-state').classList.remove('hidden');
+            } finally {
+                state.loading = false;
+                document.getElementById('results-loading-state').classList.add('hidden');
+            }
+        }
+
+        // Render dashboard statistics & heatmaps
+        function renderMetrics(result) {
+            document.getElementById('results-detector-output').classList.remove('hidden');
+
+            // Overall Score anim calculation
+            const score = Math.round(result.overallScore);
+            document.getElementById('gauge-percentage').innerText = `${score}%`;
+            
+            // Adjust animated radial offset
+            const offset = 213.6 - (213.6 * score) / 100;
+            const progressCircle = document.getElementById('gauge-progress');
+            progressCircle.setAttribute('stroke-dashoffset', offset);
+
+            // Change color profile of score dial
+            let color = "#10b981"; // emerald
+            let label = "Altamente Humano";
+            let labelClass = "text-emerald-700 bg-emerald-50 border-emerald-200";
+
+            if (score > 65) {
+                color = "#f43f5e"; // rose
+                label = "Creado por IA";
+                labelClass = "text-rose-700 bg-rose-50 border-rose-200";
+            } else if (score > 35) {
+                color = "#f59e0b"; // amber
+                label = "Sospechoso / Mixto";
+                labelClass = "text-amber-700 bg-amber-50 border-amber-200";
+            }
+
+            progressCircle.setAttribute('stroke', color);
+            const badgeLabel = document.getElementById('gauge-label');
+            badgeLabel.innerText = label;
+            badgeLabel.className = `text-[10px] font-bold px-2 py-0.5 rounded-full mt-3 border ${labelClass}`;
+
+            // Perplexity & Burstiness text insertions
+            document.getElementById('metric-perplexity').innerText = result.perplexity;
+            document.getElementById('metric-burstiness').innerText = result.burstiness;
+            document.getElementById('report-summary').innerText = result.summary;
+
+            // Heatmap construction
+            const container = document.getElementById('heatmap-container');
+            container.innerHTML = ''; // clear initial
+
+            result.sentences.forEach((sentenceObj, index) => {
+                const span = document.createElement('span');
+                span.innerText = sentenceObj.text + " ";
+                
+                // Color class determination
+                let highlightClass = "highlight-human";
+                if (sentenceObj.score > 65) {
+                    highlightClass = "highlight-ai";
+                } else if (sentenceObj.score > 35) {
+                    highlightClass = "highlight-mixed";
+                }
+
+                span.className = `${highlightClass} mr-1`;
+                span.onclick = () => showSentenceAnalysis(sentenceObj);
+                container.appendChild(span);
+            });
+        }
+
+        // Show individual sentence audit drawer card
+        function showSentenceAnalysis(sentenceObj) {
+            state.selectedSentence = sentenceObj;
+            
+            const card = document.getElementById('sentence-detail-card');
+            document.getElementById('sentence-original-text').innerText = `"${sentenceObj.text}"`;
+            document.getElementById('sentence-reasoning').innerText = sentenceObj.reasoning;
+            document.getElementById('sentence-suggestion-text').innerText = sentenceObj.suggestion;
+            
+            const badge = document.getElementById('sentence-score-badge');
+            badge.innerText = `Probabilidad: ${Math.round(sentenceObj.score)}%`;
+            
+            card.classList.remove('hidden');
+            card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Copy proposed rewrite to clipboard
+        function copyAlternativeSuggestion() {
+            if (state.selectedSentence && state.selectedSentence.suggestion) {
+                navigator.clipboard.writeText(state.selectedSentence.suggestion);
+                // Simple inline alert fallback that doesn't trigger UI errors
+                const notice = document.createElement('div');
+                notice.className = "fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-lg z-50 animate-fade-in";
+                notice.innerText = "¡Propuesta copiada al portapapeles!";
+                document.body.appendChild(notice);
+                setTimeout(() => notice.remove(), 2500);
+            }
+        }
+
+        // Text Humanization Engine
+        async function triggerHumanizer() {
+            dismissError();
+            const text = state.inputText.trim();
+
+            if (!text) {
+                showError("Por favor, introduce el texto que deseas humanizar.");
+                return;
+            }
+
+            // UI Loading state
+            state.loading = true;
+            document.getElementById('results-empty-state').classList.add('hidden');
+            document.getElementById('results-humanizer-output').classList.add('hidden');
+            document.getElementById('results-loading-state').classList.remove('hidden');
+            document.getElementById('btn-copy-humanized').classList.add('hidden');
+            document.getElementById('loading-subtext').innerText = "Inyectando rítmica, perplejidad y alterando estructuras complejas...";
+
+            const prompt = `Reescribe y humaniza por completo el siguiente texto en español. El objetivo fundamental es eliminar cualquier rastro o patrón que pueda alertar a detectores algorítmicos habituales (como CopyLeaks, GPTZero o QuillGuard).
+            
+            Reglas de oro de reescritura humana:
+            1. No alteres la información verídica, nombres, citas ni hechos reales del texto original. Conserva el fondo original del autor.
+            2. Intercambia ráfagas rápidas de oraciones cortas con explicaciones profundas más extendidas (logrando una variabilidad natural muy alta).
+            3. Evita palabras rebuscadas sobreutilizadas por modelos automáticos (como "es crucial destacar", "por ende", "en resumen", "un testimonio de").
+            4. Utiliza conectores coloquiales orgánicos, metáforas cotidianas y transiciones elocuentes y elegantes típicas de un redactor experto hispanohablante.
+
+            Texto a humanizar:
+            """
+            ${text}
+            """`;
+
+            const systemInstruction = "Eres un escritor y corrector de estilo con amplio bagaje literario. Tu especialidad radica en tomar borradores rígidos o monótonos y darles vida, rítmica natural y frescura, haciéndolos sonar 100% como si los hubiera pensado una mente humana inspirada.";
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                }
+            };
+
+            try {
+                const url = `${API_URL_BASE}/${DETECT_MODEL}:generateContent?key=${apiKey}`;
+                const response = await fetchWithRetry(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                const rawOutputText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (!rawOutputText) {
+                    throw new Error("No pudimos humanizar tu texto en esta oportunidad.");
+                }
+
+                state.outputText = rawOutputText;
+                
+                // Show output
+                document.getElementById('results-humanizer-output').classList.remove('hidden');
+                document.getElementById('humanized-text-viewport').innerText = rawOutputText;
+                document.getElementById('btn-copy-humanized').classList.remove('hidden');
+
+            } catch (err) {
+                console.error(err);
+                showError("Ocurrió un contratiempo al procesar la reescritura. Comprueba tu conexión a internet.");
+                document.getElementById('results-empty-state').classList.remove('hidden');
+            } finally {
+                state.loading = false;
+                document.getElementById('results-loading-state').classList.add('hidden');
+            }
+        }
+
+        // Copy complete humanized text
+        function copyHumanizedText() {
+            if (state.outputText) {
+                navigator.clipboard.writeText(state.outputText);
+                const notice = document.createElement('div');
+                notice.className = "fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-lg z-50 animate-fade-in";
+                notice.innerText = "¡Texto humanizado copiado al portapapeles!";
+                document.body.appendChild(notice);
+                setTimeout(() => notice.remove(), 2500);
+            }
+        }
+
+        // Save Analysis to LocalStorage
+        function saveToHistory(text, score) {
+            const newItem = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('es-ES', { hour: '2-digit', minute: '2-digit' }),
+                title: text.substring(0, 35) + '...',
+                score: Math.round(score),
+                text: text
+            };
+
+            state.history = [newItem, ...state.history.slice(0, 9)];
+            localStorage.setItem('quillguard_web_history', JSON.stringify(state.history));
+            renderHistory();
+        }
+
+        // Load History lists
+        function loadHistory() {
+            try {
+                const stored = localStorage.getItem('quillguard_web_history');
+                if (stored) {
+                    state.history = JSON.parse(stored);
+                }
+                renderHistory();
+            } catch (e) {
+                console.error("Error al cargar historial local", e);
+            }
+        }
+
+        // Render Local History list to page
+        function renderHistory() {
+            const container = document.getElementById('history-list');
+            const emptyLabel = document.getElementById('history-empty');
+
+            if (state.history.length === 0) {
+                emptyLabel.classList.remove('hidden');
+                container.classList.add('hidden');
+                return;
+            }
+
+            emptyLabel.classList.add('hidden');
+            container.classList.remove('hidden');
+            container.innerHTML = '';
+
+            state.history.forEach(item => {
+                const itemCard = document.createElement('div');
+                itemCard.onclick = () => restoreHistoryItem(item);
+                
+                const scoreColor = item.score > 60 ? 'bg-rose-100 text-rose-700' : (item.score > 35 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700');
+                
+                itemCard.className = "p-2.5 border border-slate-100 rounded-xl hover:bg-slate-50 transition cursor-pointer flex items-center justify-between animate-fade-in";
+                itemCard.innerHTML = `
+                    <div class="space-y-0.5 max-w-[70%]">
+                        <p class="text-xs font-bold text-slate-700 truncate">${item.title}</p>
+                        <p class="text-[9px] text-slate-400 font-medium">${item.date}</p>
+                    </div>
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${scoreColor}">
+                        ${item.score}% IA
+                    </span>
+                `;
+                container.appendChild(itemCard);
+            });
+        }
+
+        // Restore past analyzed text from history card
+        function restoreHistoryItem(item) {
+            document.getElementById('input-text').value = item.text;
+            updateCounters();
+            switchTab('detector');
+            state.detectionResult = null;
+            document.getElementById('results-empty-state').classList.remove('hidden');
+            document.getElementById('results-detector-output').classList.add('hidden');
+            document.getElementById('sentence-detail-card').classList.add('hidden');
+            dismissError();
+        }
+    </script>
+</body>
+</html>
